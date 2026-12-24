@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Logs & runtime state
+*.log
+*.pid
+server.log
+
+# Data besar / hasil runtime
+data/test_videos/
+data/perf_results/
+data/snapshots/
+
+# Arsip
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

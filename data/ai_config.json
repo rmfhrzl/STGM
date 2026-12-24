@@ -1,0 +1,10 @@
+{
+  "model_id": "train-45 day STGM/weights/best.pt",
+  "mode": "auto",
+  "ensemble_ids": [
+    "train-45 day STGM/weights/best.pt",
+    "train-45 night STGM/weights/best.pt"
+  ],
+  "auto_day_id": "train-45 day STGM/weights/best.pt",
+  "auto_night_id": "train-45 night STGM/weights/best.pt"
+}

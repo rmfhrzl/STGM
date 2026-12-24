@@ -1,0 +1,453 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d0c14" />
+  <title>STGM - Smart Toll Gate Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css?v=22" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20V8.2L12 3.5l8 4.7V20" />
+            <path d="M8 20v-4.6h8V20" />
+            <path d="M8.5 11.2h7" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Smart Toll Gate <span>Monitoring</span></h1>
+          <p id="brandSub">Memuat sumber CCTV...</p>
+        </div>
+      </div>
+      <nav class="topnav" id="topNav" role="tablist" aria-label="Menu utama">
+        <button class="topnav-btn active" id="navMonitor" data-view="monitor" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4.5" width="18" height="13" rx="2.2" />
+            <path d="M8 20.5h8" />
+            <path d="M12 17.5v3" />
+          </svg>
+          Monitoring
+        </button>
+        <button class="topnav-btn" id="navPerf" data-view="perf" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19V5" />
+            <path d="M4 19h16" />
+            <path d="M7.5 15.5l3.5-4 3 2.4 4-6" />
+            <circle cx="18" cy="7.9" r="1.3" />
+          </svg>
+          Uji Performa
+        </button>
+      </nav>
+      <div class="topbar-right">
+        <button class="ghost-btn" id="btnInfo" title="Cara akses dari perangkat lain">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.5a10 10 0 0 1 14 0" />
+            <path d="M8.2 15.7a5.5 5.5 0 0 1 7.6 0" />
+            <path d="M11.2 18.7a1.6 1.6 0 0 1 1.6 0" />
+          </svg>
+          Akses LAN
+        </button>
+        <div class="status-pill" id="statusPill"><span class="dot"></span> Menghubungkan...</div>
+      </div>
+    </header>
+
+    <main class="main-wrap" id="viewMonitor">
+      <!-- Kiri: video utama -->
+      <section class="video-panel">
+        <div class="stage-card">
+          <div class="stage-head">
+            <div class="cam-choices" id="camChoices" role="group" aria-label="Pilih sumber CCTV"></div>
+            <div class="stage-meta">
+              <span class="live-tag"><i></i>LIVE</span>
+              <span class="stage-cam" id="camNameText">—</span>
+            </div>
+          </div>
+
+          <div class="video-wrap">
+            <div class="cam-placeholder" id="videoPlaceholder">
+              <span>Menghubungkan ke CCTV...</span>
+            </div>
+            <img id="aiStream" class="mjpeg-video" alt="Stream AI (bbox & ROI menyatu)" />
+            <canvas id="aiCanvas" class="ai-canvas"></canvas>
+            <div class="barrier-overlay" id="barrierOverlay" hidden>
+              <span class="barrier-pill dangerous">
+                <span id="barrierText">PALANG DITUTUP</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-bar">
+          <div class="control-row control-row-top">
+            <span class="ctrl-label">Status</span>
+            <span id="camStatusText" class="ctrl-status">Menghubungkan...</span>
+            <span class="spacer"></span>
+            <div class="barrier-mode" role="group" aria-label="Mode palang">
+              <button class="mini-btn" id="btnBarrierAuto" title="Palang bekerja otomatis mengikuti aturan kuota">Otomatis</button>
+              <button class="mini-btn" id="btnBarrierManual" title="Kontrol palang secara manual (naik/turun)">Manual</button>
+            </div>
+          </div>
+
+          <div class="control-row control-row-tools">
+            <div class="btn-cluster">
+              <button class="mini-btn" id="btnReload">Muat Ulang</button>
+              <button class="mini-btn" id="btnResetStats" title="Reset semua hitungan statistik (total, garis hitung)">Reset Hitung</button>
+            </div>
+            <span class="ctrl-divider"></span>
+            <div class="btn-cluster">
+              <span class="cluster-label">Analisis</span>
+              <button class="mini-btn" id="btnRoi" title="Gambar area jalan (ROI): klik titik-titik di video">ROI</button>
+              <button class="mini-btn" id="btnRoiSave" hidden>Simpan ROI</button>
+              <button class="mini-btn" id="btnRoiClear" hidden>Bersihkan</button>
+              <button class="mini-btn" id="btnLine" title="Garis hitung: klik 2 titik untuk garis melintang jalan (ke arah gerbang)">Garis Hitung</button>
+              <button class="mini-btn" id="btnLineFlip" hidden title="Balik arah gerbang (atas/bawah garis)">Balik Arah</button>
+              <button class="mini-btn" id="btnLineSave" hidden>Simpan Garis</button>
+              <button class="mini-btn" id="btnLineClear" hidden>Bersihkan</button>
+            </div>
+            <div class="btn-cluster">
+              <button class="mini-btn" id="btnBarrierUp" hidden title="Buka palang secara manual (palang naik)">Palang Naik</button>
+              <button class="mini-btn" id="btnBarrierDown" hidden title="Tutup palang secara manual (palang turun)">Palang Turun</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kanan: panel samping -->
+      <aside class="side-panel">
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Statistik Real-time</span>
+            <span class="panel-hint">Hari ini</span>
+          </div>
+          <div class="stat-cards">
+            <div class="stat-card">
+              <div class="stat-val" id="statTotalDay">—</div>
+              <div class="stat-lbl">Total Kendaraan / Hari</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="statActive">—</div>
+              <div class="stat-lbl">Dalam Area</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="statTowardGate">—</div>
+              <div class="stat-lbl">Melintas → Gerbang</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="statGateSmall">—</div>
+              <div class="stat-lbl">Kecil → Gerbang</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="statGateBig">—</div>
+              <div class="stat-lbl">Besar → Gerbang</div>
+            </div>
+            <div class="stat-card stat-card-wide">
+              <div class="stat-val" id="statBarrier">—</div>
+              <div class="stat-lbl">Status Palang</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Kontrol Palang</span>
+            <span class="panel-hint">ESP32</span>
+          </div>
+          <div class="esp-form">
+            <input id="espIp" class="esp-input" type="text" placeholder="192.168.1.50" autocomplete="off" spellcheck="false" />
+            <div class="esp-actions">
+              <label class="esp-check"><input type="checkbox" id="espEnabled" /> Aktifkan</label>
+              <button class="mini-btn btn-primary" id="btnEspSave">Simpan</button>
+              <button class="mini-btn" id="btnEspTest">Tes</button>
+            </div>
+          </div>
+          <div class="esp-note wait" id="espNote">Belum diatur</div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Palang Otomatis</span>
+            <span class="panel-hint">Kuota</span>
+          </div>
+          <div class="rule-form">
+            <label class="esp-check"><input type="checkbox" id="ruleEnabled" /> Aktifkan aturan</label>
+            <div class="rule-row">
+              <label for="ruleWindow">Jendela waktu (menit)</label>
+              <input id="ruleWindow" class="esp-input rule-num" type="number" min="0.5" max="1440" step="0.5" inputmode="decimal" autocomplete="off" />
+            </div>
+            <div class="rule-row">
+              <label for="ruleMinBig">Min. kendaraan besar</label>
+              <input id="ruleMinBig" class="esp-input rule-num" type="number" min="1" max="100000" step="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <div class="esp-actions">
+              <button class="mini-btn btn-primary" id="btnRuleSave">Simpan</button>
+            </div>
+          </div>
+          <div class="rule-note wait" id="ruleNote">—</div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Sistem AI</span>
+            <span class="panel-hint">Runtime</span>
+          </div>
+          <div class="system-status">
+            <div class="sys-row">
+              <span>Versi Dashboard</span>
+              <span class="badge badge-wait" id="sysBuild" title="Waktu perubahan kode terbaru yang sedang dilayani server">—</span>
+            </div>
+            <div class="sys-row sys-model">
+              <span>Model Aktif</span>
+              <span class="model-active" id="sysModel">Memuat...</span>
+            </div>
+            <div class="model-switch">
+              <select id="modelSelect" class="model-select" title="Pilih model/dataset dari folder models"></select>
+              <button class="mini-btn" id="btnApplyModel">Terapkan</button>
+            </div>
+            <div class="model-note" id="modelNote"></div>
+            <div class="sys-row">
+              <span>Deteksi (YOLOv8)</span>
+              <span class="badge badge-wait" id="sysYolo">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Tracking (ByteTrack)</span>
+              <span class="badge badge-wait" id="sysTrack">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Perangkat AI</span>
+              <span class="badge badge-wait" id="sysDevice">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Update AI</span>
+              <span class="badge badge-wait" id="sysFps">—</span>
+            </div>
+            <div class="sys-row">
+              <span>Density Monitor</span>
+              <span class="badge badge-wait" id="sysDensity">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Barrier Control</span>
+              <span class="badge badge-wait" id="sysBarrier">Menunggu</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ======================= UJI PERFORMA ======================= -->
+    <main class="main-wrap" id="viewPerf" hidden>
+      <!-- Kiri: video rekaman -->
+      <section class="video-panel">
+        <div class="stage-card" id="perfStageCard">
+          <div class="stage-head">
+            <div class="perf-source">
+              <button class="mini-btn btn-primary" id="perfBtnUpload" type="button">Unggah Video</button>
+              <select class="perf-select" id="perfVideoSelect" title="Pilih rekaman tersimpan">
+                <option value="">Belum ada rekaman</option>
+              </select>
+              <input type="file" id="perfFile" class="perf-file-input"
+                     accept=".mp4,.avi,.mkv,.mov,.webm,.m4v,.ts,.mpg,.mpeg,video/*" />
+            </div>
+            <div class="stage-meta">
+              <span class="live-tag rec"><i></i>REKAMAN</span>
+              <span class="stage-cam" id="perfStageName">Belum ada rekaman</span>
+            </div>
+          </div>
+
+          <div class="video-wrap" id="perfVideoWrap">
+            <div class="cam-placeholder" id="perfPlaceholder">
+              <span>Tarik video ke sini atau klik Unggah Video.</span>
+            </div>
+            <img id="perfStream" class="mjpeg-video" alt="Stream AI dari rekaman" />
+            <canvas id="perfCanvas" class="ai-canvas"></canvas>
+            <div class="barrier-overlay" id="perfBarrierOverlay" hidden>
+              <span class="barrier-pill dangerous">
+                <span id="perfBarrierText">PALANG DITUTUP</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-bar">
+          <div class="control-row control-row-top">
+            <span class="ctrl-label">Status</span>
+            <span id="perfStatusText" class="ctrl-status">Siap</span>
+            <span class="spacer"></span>
+            <span class="stage-pos" id="perfStagePos">00:00 / 00:00</span>
+            <div class="barrier-mode" role="group" aria-label="Mode palang">
+              <button class="mini-btn" id="perfBtnBarrierAuto" title="Palang mengikuti aturan kuota rekaman">Otomatis</button>
+              <button class="mini-btn" id="perfBtnBarrierManual" title="Kontrol palang secara manual (naik/turun)">Manual</button>
+            </div>
+          </div>
+
+          <div class="control-row control-row-tools">
+            <div class="btn-cluster">
+              <button class="mini-btn btn-primary" id="perfBtnPlay" type="button">Putar</button>
+              <button class="mini-btn" id="perfBtnPause" type="button">Jeda</button>
+              <button class="mini-btn" id="perfBtnRestart" type="button">Ulang</button>
+              <button class="mini-btn" id="perfBtnResetStats" type="button" title="Reset semua hitungan statistik rekaman">Reset Hitung</button>
+            </div>
+            <span class="ctrl-divider"></span>
+            <div class="btn-cluster">
+              <span class="cluster-label">Analisis</span>
+              <button class="mini-btn" id="perfBtnRoi" type="button" title="Gambar area jalan (ROI): klik titik-titik di video">ROI</button>
+              <button class="mini-btn" id="perfBtnRoiSave" type="button" hidden>Simpan ROI</button>
+              <button class="mini-btn" id="perfBtnRoiClear" type="button" hidden>Bersihkan</button>
+              <button class="mini-btn" id="perfBtnLine" type="button" title="Garis hitung: klik 2 titik untuk garis melintang jalan">Garis Hitung</button>
+              <button class="mini-btn" id="perfBtnLineFlip" type="button" hidden title="Balik arah gerbang (atas/bawah garis)">Balik Arah</button>
+              <button class="mini-btn" id="perfBtnLineSave" type="button" hidden>Simpan Garis</button>
+              <button class="mini-btn" id="perfBtnLineClear" type="button" hidden>Bersihkan</button>
+            </div>
+            <div class="btn-cluster">
+              <button class="mini-btn" id="perfBtnBarrierUp" hidden title="Buka palang secara manual (palang naik)">Palang Naik</button>
+              <button class="mini-btn" id="perfBtnBarrierDown" hidden title="Tutup palang secara manual (palang turun)">Palang Turun</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kanan: panel samping -->
+      <aside class="side-panel">
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Statistik Real-time</span>
+            <span class="panel-hint" id="perfStatHint">Rekaman</span>
+          </div>
+          <div class="stat-cards">
+            <div class="stat-card">
+              <div class="stat-val" id="perfStatTotalDay">—</div>
+              <div class="stat-lbl">Total Kendaraan</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="perfStatActive">—</div>
+              <div class="stat-lbl">Dalam Area</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="perfStatTowardGate">—</div>
+              <div class="stat-lbl">Melintas → Gerbang</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="perfStatGateSmall">—</div>
+              <div class="stat-lbl">Kecil → Gerbang</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="perfStatGateBig">—</div>
+              <div class="stat-lbl">Besar → Gerbang</div>
+            </div>
+            <div class="stat-card stat-card-wide">
+              <div class="stat-val" id="perfStatBarrier">—</div>
+              <div class="stat-lbl">Status Palang</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Kontrol Palang</span>
+            <span class="panel-hint">ESP32</span>
+          </div>
+          <div class="esp-form">
+            <input id="perfEspIp" class="esp-input" type="text" placeholder="192.168.1.50" autocomplete="off" spellcheck="false" />
+            <div class="esp-actions">
+              <label class="esp-check"><input type="checkbox" id="perfEspEnabled" /> Aktifkan</label>
+              <button class="mini-btn btn-primary" id="perfBtnEspSave">Simpan</button>
+              <button class="mini-btn" id="perfBtnEspTest">Tes</button>
+            </div>
+          </div>
+          <div class="esp-note wait" id="perfEspNote">Belum diatur</div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Palang Otomatis</span>
+            <span class="panel-hint">Kuota</span>
+          </div>
+          <div class="rule-form">
+            <label class="esp-check"><input type="checkbox" id="perfRuleEnabled" /> Aktifkan aturan</label>
+            <div class="rule-row">
+              <label for="perfRuleWindow">Jendela waktu (menit)</label>
+              <input id="perfRuleWindow" class="esp-input rule-num" type="number" min="0.5" max="1440" step="0.5" inputmode="decimal" autocomplete="off" />
+            </div>
+            <div class="rule-row">
+              <label for="perfRuleMinBig">Min. kendaraan besar</label>
+              <input id="perfRuleMinBig" class="esp-input rule-num" type="number" min="1" max="100000" step="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <div class="esp-actions">
+              <button class="mini-btn btn-primary" id="perfBtnRuleSave">Simpan</button>
+            </div>
+          </div>
+          <div class="rule-note wait" id="perfRuleNote">—</div>
+        </div>
+
+        <div class="panel-block">
+          <div class="panel-head">
+            <span class="panel-title">Sistem AI</span>
+            <span class="panel-hint">Runtime</span>
+          </div>
+          <div class="system-status">
+            <div class="sys-row">
+              <span>Versi Dashboard</span>
+              <span class="badge badge-wait" id="perfSysBuild" title="Waktu perubahan kode terbaru yang sedang dilayani server">—</span>
+            </div>
+            <div class="sys-row sys-model">
+              <span>Model Aktif</span>
+              <span class="model-active" id="perfSysModel">Memuat...</span>
+            </div>
+            <div class="model-switch">
+              <select id="perfModelSelect" class="model-select" title="Pilih model/dataset dari folder models"></select>
+              <button class="mini-btn" id="perfBtnApplyModel">Terapkan</button>
+            </div>
+            <div class="model-note" id="perfModelNote"></div>
+            <div class="sys-row">
+              <span>Deteksi (YOLOv8)</span>
+              <span class="badge badge-wait" id="perfSysYolo">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Tracking (ByteTrack)</span>
+              <span class="badge badge-wait" id="perfSysTrack">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Perangkat AI</span>
+              <span class="badge badge-wait" id="perfSysDevice">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Update AI</span>
+              <span class="badge badge-wait" id="perfSysFps">—</span>
+            </div>
+            <div class="sys-row">
+              <span>Density Monitor</span>
+              <span class="badge badge-wait" id="perfSysDensity">Menunggu</span>
+            </div>
+            <div class="sys-row">
+              <span>Barrier Control</span>
+              <span class="badge badge-wait" id="perfSysBarrier">Menunggu</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal info LAN -->
+  <div class="modal" id="modalInfo">
+    <div class="modal-content small">
+      <div class="modal-head">
+        <h2>Akses dari perangkat lain (LAN)</h2>
+        <button class="close" id="btnCloseInfo" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="info-body" id="infoBody">
+        <p>Memuat info akses...</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js?v=22"></script>
+  <script src="/static/js/perf.js?v=22"></script>
+</body>
+</html>

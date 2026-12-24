@@ -1,0 +1,12 @@
+fastapi>=0.141.1
+uvicorn[standard]>=0.52.4
+requests>=2.34.2
+beautifulsoup4>=4.15.0
+opencv-python-headless>=4.10
+ultralytics>=8.3.0
+lap>=0.5.12
+numpy>=1.26
+
+# torch GPU (GTX 1650, CUDA 12.4). Install manual (index khusus):
+#   pip install torch==2.6.0+cu124 torchvision==0.21.0+cu124 --index-url https://download.pytorch.org/whl/cu124
+# Jangan biarkan ultralytics menarik torch versi CPU dari PyPI.
